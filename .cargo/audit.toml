@@ -14,4 +14,13 @@ ignore = [
   "RUSTSEC-2026-0098",
   "RUSTSEC-2026-0099",
   "RUSTSEC-2026-0104",
+
+  # rustls 0.21.12 / rustls-webpki 0.101.7 / webpki-roots 0.25.4 — same transitive
+  # chain as above (rustls 0.21 <- reqwest 0.11 <- screenscraper/internetarchive).
+  # Newer, distinct advisory IDs found by the 2026-11-25 audit run; tracked in #46,
+  # same reqwest 0.12 migration (TODO.md P1.4) as the way out.
+  "RUSTSEC-2026-0349",
+  "RUSTSEC-2026-0346",
+  "RUSTSEC-2026-0382",
+  "RUSTSEC-2026-0381",
 ]
