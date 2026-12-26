@@ -1,27 +1,9 @@
 # cargo-audit configuration, read by `just audit` and the CI audit job.
 #
-# Every entry below is an advisory we have looked at and consciously accepted, with the
+# Every entry added below must be an advisory we have looked at and consciously accepted, with the
 # reason and the way out. The point is to keep the audit job GREEN in steady state, so a
 # red run means a genuinely new advisory rather than a backlog everyone has learned to
 # ignore. Never add an ID here without a justification and a tracked way out.
 
 [advisories]
-ignore = [
-  # rustls-webpki 0.101.7 — three certificate-validation advisories, pulled in by
-  # rustls 0.21 <- reqwest 0.11. Fixing them means moving to reqwest 0.12, which
-  # rompom cannot do alone: the screenscraper and internetarchive libraries pin
-  # reqwest 0.11 too, so all three must move together. Tracked in TODO.md P1.4.
-  "RUSTSEC-2026-0098",
-  "RUSTSEC-2026-0099",
-  "RUSTSEC-2026-0104",
-
-  # Second batch, same root cause: everything below lives in the reqwest 0.11 stack
-  # (hyper 0.14, rustls 0.21) that screenscraper v0.8.1 and internetarchive v0.3.0 pull in.
-  # No fix exists inside that stack (fixed versions need h2 0.4 / rustls 0.23 / reqwest 0.12),
-  # and rompom cannot move it without those two libraries. Same way out: TODO.md P1.4.
-  "RUSTSEC-2026-0258", # h2 0.3.27: unbounded empty DATA frames (fixed in h2 >= 0.4.16)
-  "RUSTSEC-2026-0346", # rustls 0.21.12: Debug impls expose TLS secrets (fixed in >= 0.23.46)
-  "RUSTSEC-2026-0349", # rustls 0.21.12: ServerHello downgrade of key exchange (fixed in >= 0.23.46)
-  "RUSTSEC-2026-0382", # rustls-webpki 0.101.7: distrusted intermediates accepted (fixed in >= 0.103.16)
-  "RUSTSEC-2026-0381", # webpki-roots 0.25.4: distrusted emSign roots bundled (fixed in >= 1.0.10)
-]
+ignore = []
