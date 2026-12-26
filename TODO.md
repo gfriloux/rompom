@@ -110,11 +110,11 @@ correction est arrivée avec ses tests : le dépôt est passé de 0 à 34 tests.
     a comparé les deux implémentations sur de vrais fichiers — padding CRC32 compris —
     avant de retirer la crate. Résultat : `RUSTSEC-2022-0004` sort de `.cargo/audit.toml`,
     les avertissements passent de 9 à 4, et le binaire perd 197 Ko.
-  - **Reste la dette rustls**, inchangée et toujours ignorée avec justification :
-    `rustls-webpki 0.101.7` — 3 advisories (RUSTSEC-2026-0098/0099/0104), via
-    `rustls 0.21` ← `reqwest 0.11`. Sortie = reqwest 0.12, **impossible pour rompom
-    seul** : screenscraper et internetarchive pinnent aussi reqwest 0.11, les trois
-    doivent bouger ensemble. Se combine avec la migration rustls de P3. *(moyen)*
+  - **Dette rustls soldée le 2026-12-26** : `screenscraper` v0.9.0 et `internet_archive`
+    v0.4.0 passent sur reqwest 0.12, rompom aussi. `reqwest 0.11`, `rustls 0.21`,
+    `rustls-webpki 0.101` et `h2 0.3` ont quitté `Cargo.lock` ; les huit ignores de
+    `.cargo/audit.toml` sont supprimés. La migration vers rustls (suppression d'openssl
+    vendored) reste dans P3.
 - [x] **P1.5 — CI GitHub Actions** — *fait le 2026-08-09*. `.github/workflows/ci.yml` :
   job `ci` (`just ci` = version-check + fmt-check + clippy `-D warnings` + test),
   job `nix` (`nix flake check`), job `audit` (`cargo audit`, advisory). Le `Justfile` est
