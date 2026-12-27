@@ -1121,6 +1121,42 @@ mod tests {
     assert!(!rendered.contains("''''"));
   }
 
+  /// Pins the whitespace control of `render_template` byte for byte: `trim_blocks`
+  /// (newline after a block tag is dropped) and `lstrip_blocks` (indentation before a
+  /// block tag is dropped). The full PKGBUILD template is covered with `depends` set,
+  /// since `pkgbuild_snapshot` only exercises the empty branch; the inline template
+  /// covers an indented block tag, which no shipped template uses.
+  #[test]
+  fn template_whitespace_control_is_pinned() {
+    let rendered = render_template(
+      include_str!("../assets/templates/pkgbuild/pkgbuild.jinja"),
+      &context! {
+        pkgname => "'n'",
+        romname => "'r'",
+        pkgver => 2_u32,
+        pkgrel => 1_u32,
+        pkgdesc => "'d'",
+        url => "'u'",
+        depends => "libfoo",
+        sources => vec!["'a'", "'b'"],
+        sha1sums => vec!["'1'", "'2'"],
+        build_section => "  b",
+        package_section => "  p",
+      },
+    );
+    let expected = "pkgname=('n')\n_romname='r'\npkgver=2\npkgrel=1\npkgdesc='d'\n\
+      arch=('any')\nurl='u'\nlicense=('All rights reserved')\n\
+      depends=('libfoo')\nsource=(\n  'a'\n  'b'\n)\nsha1sums=(\n  '1'\n  '2'\n)\n\n\
+      build()\n{\n  b\n}\n\npackage()\n{\n  p\n}";
+    assert_eq!(rendered, expected);
+
+    let inline = render_template(
+      "a\n    {% if x %}\n  in\n    {% endif %}\nz\n  {{ y }}\n",
+      &context! { x => true, y => "v" },
+    );
+    assert_eq!(inline, "a\n  in\nz\n  v");
+  }
+
   /// A fully scraped game: every one of the eight assets present, each with a sha1 of
   /// its own so the snapshot pins `sha1sums` against the `sources` it lines up with.
   ///
