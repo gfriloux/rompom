@@ -791,8 +791,8 @@ fn row_line(
     cell_span(entry.rom, cols.rom as usize, spinner, selected),
   ];
 
-  for i in 0..MEDIA_COUNT {
-    spans.push(dot_span(entry.media[i], cols.media_cell as usize, selected));
+  for dot in entry.media {
+    spans.push(dot_span(dot, cols.media_cell as usize, selected));
   }
 
   let time = entry
