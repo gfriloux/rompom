@@ -1,3 +1,4 @@
+use minijinja::syntax::SyntaxConfig;
 use minijinja::{context, Environment};
 use serde::Serialize;
 use snafu::{ResultExt, Snafu};
@@ -195,8 +196,13 @@ fn sanitize_media_name(value: &str) -> String {
 
 fn render_template(src: &str, ctx: &minijinja::Value) -> String {
   let mut env = Environment::new();
-  env.set_trim_blocks(true);
-  env.set_lstrip_blocks(true);
+  env.set_syntax(
+    SyntaxConfig::builder()
+      .trim_blocks(true)
+      .lstrip_blocks(true)
+      .build()
+      .unwrap(),
+  );
   env.add_template("t", src).unwrap();
   env.get_template("t").unwrap().render(ctx).unwrap()
 }
@@ -523,7 +529,7 @@ impl Package {
     // `rom` is shell-quoted for the install commands; `rom_sed` is escaped for the
     // sed s|| expression the Sega CD template uses, a different context entirely.
     let sys_ctx = context! {
-      dir => system.dir,
+      dir => system.dir.clone(),
       rom => shell_quote(&self.rom),
       rom_sed => sed_pattern(&self.rom),
       ext => disc_ext,
