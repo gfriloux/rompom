@@ -215,13 +215,42 @@ fn generate_description_xml(game: &Game) -> String {
   xml
 }
 
+/// The OpenBOR launcher's file name: the game title with a `.sh` extension.
+///
+/// One function, because three places have to agree on it — the file
+/// `write_launcher` writes, the `<path>` `apply_game_path` promises
+/// EmulationStation, and the PKGBUILD `source`/`package()` that ship it. When
+/// each spelled it its own way, the script was written as a bare `launcher`
+/// nothing referenced, `<path>` pointed at a `.sh` nothing produced, and the
+/// installed package could not launch at all.
+///
+/// The title is ScreenScraper's, so it is also a path component: `/` and
+/// control characters become `-`, because quoting cannot stop a traversal —
+/// only removing the separator can. Everything else (spaces, `&`, accents) is
+/// kept, since `shell_quote` is what makes those safe in the PKGBUILD, and the
+/// name stays recognisable in the ROM directory. A title that sanitises down
+/// to nothing still needs a name, or the file would be a bare `.sh`.
+fn launcher_filename(game: &Game) -> String {
+  let stem: String = game
+    .name
+    .chars()
+    .map(|c| if c == '/' || c.is_control() { '-' } else { c })
+    .collect();
+  let stem = stem.trim();
+  if stem.is_empty() {
+    "openbor.sh".to_string()
+  } else {
+    format!("{}.sh", stem)
+  }
+}
+
 /// Sets `game.path` to the system-specific value without performing any I/O.
 ///
 /// `is_multi_disc` is true when the ROM is part of a multi-disc group; any
 /// system (except OpenBOR) will then use a `.m3u` playlist as the game path.
 fn apply_game_path(system: &System, game: &mut Game, romname: &str, is_multi_disc: bool) {
   match system.id {
-    214 => game.path = format!("./{}.sh", game.name),
+    214 => game.path = format!("./{}", launcher_filename(game)),
     22 | 57 => game.path = format!("./{}.m3u", romname),
     _ if is_multi_disc => game.path = format!("./{}.m3u", romname),
     _ => {}
@@ -444,7 +473,9 @@ impl Package {
   ///
   /// It used to go to `./launcher`, in the process-wide current directory. Every ROM of
   /// an OpenBOR run therefore wrote to the same path, and the workers run in parallel:
-  /// the file that survived belonged to whichever ROM finished last.
+  /// the file that survived belonged to whichever ROM finished last. It then kept the
+  /// bare name `launcher` in the ROM's directory, which nothing referenced — the name
+  /// now comes from `launcher_filename`, the one `<path>` and the PKGBUILD also use.
   fn write_launcher(
     &self,
     system: &System,
@@ -460,7 +491,7 @@ impl Package {
         include_str!("../assets/templates/launcher/openbor.jinja"),
         &ctx,
       );
-      let path = directory.join("launcher");
+      let path = directory.join(launcher_filename(game));
       std::fs::write(&path, launcher).context(WriteResultSnafu {
         filename: path.display().to_string(),
       })?;
@@ -501,6 +532,17 @@ impl Package {
       sha1_file(&directory.join("description.xml")).unwrap_or_else(|_| String::new());
     sha1sums.push(shell_quote(&sanitize_sha1(&description_sha1)));
 
+    // The OpenBOR launcher, a local file like description.xml: written by
+    // write_launcher moments before, checksummed the same way, and for the same
+    // reason — an unreadable file must fail makepkg loudly rather than ship a
+    // package whose <path> names a script that is not in it.
+    if system.id == 214 {
+      let launcher = launcher_filename(game);
+      let launcher_sha1 = sha1_file(&directory.join(&launcher)).unwrap_or_else(|_| String::new());
+      sources.push(shell_quote(&launcher));
+      sha1sums.push(shell_quote(&sanitize_sha1(&launcher_sha1)));
+    }
+
     // Media sources, in canonical order. Both arrays are appended in the same breath,
     // which is what keeps `sha1sums[n]` the checksum of `sources[n]` — the eight blocks
     // this replaced each had to remember to do it. `format` and `region` come straight
@@ -533,8 +575,17 @@ impl Package {
       rom => shell_quote(&self.rom),
       rom_sed => sed_pattern(&self.rom),
       ext => disc_ext,
+      // Shell-quoted like `rom`: the title's spaces and metacharacters are
+      // exactly what the quoting exists for.
+      launcher => shell_quote(&launcher_filename(game)),
     };
     let (build_src, package_src) = match system.id {
+      // Before the multi-disc arm, like apply_game_path: the launcher is what
+      // EmulationStation runs, whatever the disc count.
+      214 => (
+        include_str!("../assets/templates/pkgbuild/default-build.jinja"),
+        include_str!("../assets/templates/pkgbuild/openbor-package.jinja"),
+      ),
       20 => (
         include_str!("../assets/templates/pkgbuild/segacd-build.jinja"),
         include_str!("../assets/templates/pkgbuild/segacd-package.jinja"),
@@ -1407,6 +1458,82 @@ mod tests {
     apply_game_path(&system(214), &mut game, "beats-of-rage", true);
 
     assert_eq!(game.path, expected);
+  }
+
+  // ── OpenBOR launcher ─────────────────────────────────────────────────────
+
+  /// The launcher is the file EmulationStation launches, so the name written to
+  /// disk, the `<path>` in description.xml and the PKGBUILD `source` entry have
+  /// to be one and the same. They were not: the script was written as a bare
+  /// `launcher` that nothing referenced, while `<path>` promised a
+  /// `{game.name}.sh` that nothing produced, and the package installed neither.
+  #[test]
+  fn the_openbor_launcher_is_written_named_and_installed_consistently() {
+    let scratch = scratch_dir("openbor-launcher");
+    let directory = scratch.path().join("Beats of Rage");
+    std::fs::create_dir_all(&directory).unwrap();
+    let mut package = Package {
+      rom: scratch
+        .path()
+        .join("Beats of Rage.zip")
+        .display()
+        .to_string(),
+      disc1_filename: "Beats of Rage.zip".to_string(),
+      ..pkg("Beats of Rage.zip", SHA)
+    };
+    // Spaces and shell metacharacters on purpose: the title is ScreenScraper's,
+    // and it lands in a filename and in shell commands.
+    let mut game = sample_game();
+
+    package
+      .write_launcher(&system(214), &mut game, "beats-of-rage", &directory)
+      .unwrap();
+
+    let launcher = format!("{}.sh", game.name);
+    assert_eq!(game.path, format!("./{}", launcher));
+    assert!(directory.join(&launcher).is_file());
+    assert!(!directory.join("launcher").exists());
+
+    package.build_pkgbuild(&system(214), &game, 1).unwrap();
+    let pkgbuild = std::fs::read_to_string(directory.join("PKGBUILD")).unwrap();
+
+    // A source entry, checksummed like description.xml: the file was just
+    // written, so the sum is of the bytes on disk, not a placeholder.
+    assert!(pkgbuild.contains(&format!("  {}\n", shell_quote(&launcher))));
+    let sha1 = sha1_file(&directory.join(&launcher)).unwrap();
+    assert!(pkgbuild.contains(&shell_quote(&sha1)));
+    // Installed executable where `<path>` points: the root of the system's ROM
+    // directory, under the same name.
+    assert!(pkgbuild.contains(&format!(
+      "install -Dm755 {} \"$pkgdir\"/userdata/roms/test/{}",
+      shell_quote(&launcher),
+      shell_quote(&launcher)
+    )));
+  }
+
+  /// The title is also a path component. A `/` in it must not let the launcher
+  /// be written outside the ROM's directory — and `<path>` has to name the file
+  /// that was actually written, sanitised name included.
+  #[test]
+  fn an_openbor_title_cannot_walk_the_launcher_out_of_its_directory() {
+    let scratch = scratch_dir("openbor-hostile-title");
+    let directory = scratch.path().join("rom");
+    std::fs::create_dir_all(&directory).unwrap();
+    let package = pkg("rom.zip", SHA);
+    let mut game = sample_game();
+    game.name = "../../etc/passwd".to_string();
+
+    package
+      .write_launcher(&system(214), &mut game, "rom", &directory)
+      .unwrap();
+
+    let written: Vec<_> = std::fs::read_dir(&directory)
+      .unwrap()
+      .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+      .collect();
+    assert_eq!(written.len(), 1);
+    assert!(!written[0].contains('/'));
+    assert_eq!(game.path, format!("./{}", written[0]));
   }
 
   // ── read_pkgver ──────────────────────────────────────────────────────────
