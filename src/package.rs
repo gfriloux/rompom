@@ -1,3 +1,4 @@
+use minijinja::syntax::SyntaxConfig;
 use minijinja::{context, Environment};
 use serde::Serialize;
 use snafu::{ResultExt, Snafu};
@@ -195,8 +196,13 @@ fn sanitize_media_name(value: &str) -> String {
 
 fn render_template(src: &str, ctx: &minijinja::Value) -> String {
   let mut env = Environment::new();
-  env.set_trim_blocks(true);
-  env.set_lstrip_blocks(true);
+  env.set_syntax(
+    SyntaxConfig::builder()
+      .trim_blocks(true)
+      .lstrip_blocks(true)
+      .build()
+      .unwrap(),
+  );
   env.add_template("t", src).unwrap();
   env.get_template("t").unwrap().render(ctx).unwrap()
 }
@@ -523,7 +529,7 @@ impl Package {
     // `rom` is shell-quoted for the install commands; `rom_sed` is escaped for the
     // sed s|| expression the Sega CD template uses, a different context entirely.
     let sys_ctx = context! {
-      dir => system.dir,
+      dir => system.dir.clone(),
       rom => shell_quote(&self.rom),
       rom_sed => sed_pattern(&self.rom),
       ext => disc_ext,
@@ -1119,6 +1125,42 @@ mod tests {
     assert!(!rendered.contains("pkgdesc=\""));
     assert!(!rendered.contains("_romname=\""));
     assert!(!rendered.contains("''''"));
+  }
+
+  /// Pins the whitespace control of `render_template` byte for byte: `trim_blocks`
+  /// (newline after a block tag is dropped) and `lstrip_blocks` (indentation before a
+  /// block tag is dropped). The full PKGBUILD template is covered with `depends` set,
+  /// since `pkgbuild_snapshot` only exercises the empty branch; the inline template
+  /// covers an indented block tag, which no shipped template uses.
+  #[test]
+  fn template_whitespace_control_is_pinned() {
+    let rendered = render_template(
+      include_str!("../assets/templates/pkgbuild/pkgbuild.jinja"),
+      &context! {
+        pkgname => "'n'",
+        romname => "'r'",
+        pkgver => 2_u32,
+        pkgrel => 1_u32,
+        pkgdesc => "'d'",
+        url => "'u'",
+        depends => "libfoo",
+        sources => vec!["'a'", "'b'"],
+        sha1sums => vec!["'1'", "'2'"],
+        build_section => "  b",
+        package_section => "  p",
+      },
+    );
+    let expected = "pkgname=('n')\n_romname='r'\npkgver=2\npkgrel=1\npkgdesc='d'\n\
+      arch=('any')\nurl='u'\nlicense=('All rights reserved')\n\
+      depends=('libfoo')\nsource=(\n  'a'\n  'b'\n)\nsha1sums=(\n  '1'\n  '2'\n)\n\n\
+      build()\n{\n  b\n}\n\npackage()\n{\n  p\n}";
+    assert_eq!(rendered, expected);
+
+    let inline = render_template(
+      "a\n    {% if x %}\n  in\n    {% endif %}\nz\n  {{ y }}\n",
+      &context! { x => true, y => "v" },
+    );
+    assert_eq!(inline, "a\n  in\nz\n  v");
   }
 
   /// A fully scraped game: every one of the eight assets present, each with a sha1 of
