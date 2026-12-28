@@ -224,23 +224,33 @@ fn generate_description_xml(game: &Game) -> String {
 /// nothing referenced, `<path>` pointed at a `.sh` nothing produced, and the
 /// installed package could not launch at all.
 ///
-/// The title is ScreenScraper's, so it is also a path component: `/` and
-/// control characters become `-`, because quoting cannot stop a traversal —
-/// only removing the separator can. Everything else (spaces, `&`, accents) is
-/// kept, since `shell_quote` is what makes those safe in the PKGBUILD, and the
-/// name stays recognisable in the ROM directory. A title that sanitises down
-/// to nothing still needs a name, or the file would be a bare `.sh`.
+/// The title is ScreenScraper's, so it is also a path component and, later, a
+/// `source` entry and an `install` argument: `/ \ : * ? " < > |` and control
+/// characters become `-`, because quoting cannot stop a traversal — only
+/// removing the separator can, `::` in a `source` entry is makepkg's rename
+/// syntax, so a title carrying it would rename the file it ships, and
+/// `\ : * ? " < > |` are not valid in a FAT file name, which is what the ROM
+/// directory may live on. A result starting with `-` or `.` gets a `_` in
+/// front, since `install` would read a leading `-` as an option. Everything
+/// else (spaces, `&`, accents) is kept, since `shell_quote` is what makes
+/// those safe in the PKGBUILD, and the name stays recognisable in the ROM
+/// directory. A title that sanitises down to nothing still needs a name, or
+/// the file would be a bare `.sh`.
 fn launcher_filename(game: &Game) -> String {
   let stem: String = game
     .name
     .chars()
-    .map(|c| if c == '/' || c.is_control() { '-' } else { c })
+    .map(|c| if matches!(c, '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|') || c.is_control() { '-' } else { c })
     .collect();
   let stem = stem.trim();
   if stem.is_empty() {
     "openbor.sh".to_string()
   } else {
-    format!("{}.sh", stem)
+    if stem.starts_with('-') || stem.starts_with('.') {
+            format!("_{}.sh", stem)
+        } else {
+            format!("{}.sh", stem)
+        }
   }
 }
 
@@ -1420,11 +1430,36 @@ mod tests {
   #[test]
   fn openbor_points_at_a_shell_script_named_after_the_game() {
     let mut game = sample_game();
-    let expected = format!("./{}.sh", game.name);
+    let expected = "./Sonic & Knuckles -Special-.sh".to_string();
 
     apply_game_path(&system(214), &mut game, "sonic", false);
 
     assert_eq!(game.path, expected);
+  }
+
+  /// `::` in a `source` entry is makepkg's rename syntax, so a title carrying
+  /// it must not reach the PKGBUILD as-is.
+  #[test]
+  fn an_openbor_title_with_double_colon_cannot_rename_the_source() {
+    let mut game = sample_game();
+    game.name = "Foo::Bar".to_string();
+    assert_eq!(launcher_filename(&game), "Foo--Bar.sh");
+  }
+
+  /// A leading `-` would be read by `install` as an option.
+  #[test]
+  fn an_openbor_title_cannot_start_the_launcher_with_a_dash() {
+    let mut game = sample_game();
+    game.name = "-foo".to_string();
+    assert_eq!(launcher_filename(&game), "_-foo.sh");
+  }
+
+  /// `\ : * ? " < > |` are not valid in a FAT file name.
+  #[test]
+  fn an_openbor_title_loses_fat_invalid_characters() {
+    let mut game = sample_game();
+    game.name = r#"A<B>C|D*E?F"G\H"#.to_string();
+    assert_eq!(launcher_filename(&game), "A-B-C-D-E-F-G-H.sh");
   }
 
   /// Saturn/PSX (22) and PS2 (57) always install their discs beside an .m3u playlist,
@@ -1453,7 +1488,7 @@ mod tests {
   #[test]
   fn openbor_wins_over_the_multi_disc_rule() {
     let mut game = sample_game();
-    let expected = format!("./{}.sh", game.name);
+    let expected = "./Sonic & Knuckles -Special-.sh".to_string();
 
     apply_game_path(&system(214), &mut game, "beats-of-rage", true);
 
@@ -1489,7 +1524,7 @@ mod tests {
       .write_launcher(&system(214), &mut game, "beats-of-rage", &directory)
       .unwrap();
 
-    let launcher = format!("{}.sh", game.name);
+    let launcher = "Sonic & Knuckles -Special-.sh".to_string();
     assert_eq!(game.path, format!("./{}", launcher));
     assert!(directory.join(&launcher).is_file());
     assert!(!directory.join("launcher").exists());
