@@ -1098,7 +1098,10 @@ no runtime dependencies.
 Key points:
 - `cargoLock.outputHashes` — hashes for the two git deps (screenscraper, internetarchive).
   Must be updated whenever a dep's git tag changes (run `nix build`, copy the `got:` hash).
-- `nativeBuildInputs = [pkgs.perl]` — required by `openssl-sys` to compile OpenSSL vendored.
+- OpenSSL comes from nixpkgs (`pkgsStatic.openssl`, found through `pkg-config`), not from
+  the `vendored` feature: nixpkgs' cargo setup hook exports `OPENSSL_NO_VENDOR=1`, which
+  makes `openssl-sys` ignore `openssl-src`. Outside Nix, `vendored` still applies.
+- CI builds this package on every push (`nix build` in the `nix` job), like `release.yml`.
 - Release profile env vars (`OPT_LEVEL=z`, LTO thin, panic=abort) + `stripAllList = ["bin"]`
   for minimal binary size.
 - Source uses `builtins.path` with a custom filter (excludes `target/`, `.git/`, `.direnv/`)
