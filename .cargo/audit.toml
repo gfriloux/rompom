@@ -1,9 +1,26 @@
 # cargo-audit configuration, read by `just audit` and the CI audit job.
 #
-# Every entry added below must be an advisory we have looked at and consciously accepted, with the
+# Every entry below is an advisory we have looked at and consciously accepted, with the
 # reason and the way out. The point is to keep the audit job GREEN in steady state, so a
 # red run means a genuinely new advisory rather than a backlog everyone has learned to
 # ignore. Never add an ID here without a justification and a tracked way out.
 
 [advisories]
-ignore = []
+ignore = [
+  # chrono 0.4.46 — "unmaintained", no patched version (all versions affected). Not a
+  # vulnerability: nothing to exploit, only no upstream left to fix a future one.
+  # Direct dependency (`cargo tree -i chrono`: chrono <- rompom), used in one function,
+  # `release_date` in src/emulationstation.rs, to parse a ScreenScraper date and print it
+  # in the EmulationStation format. Way out: rewrite that function on `jiff` or `time`
+  # (the advisory's alternatives) and drop the crate. Decision recorded in issue #58, way out tracked in #60.
+  "RUSTSEC-2026-0543",
+
+  # unsafe-libyaml 0.2.11 — "unmaintained", repository archived, no patched version. Not a
+  # vulnerability either, but it is c2rust-translated libyaml, so a parser bug found later
+  # will stay. Pulled in by serde_yaml 0.9.34+deprecated, a direct dependency
+  # (`cargo tree -i unsafe-libyaml`: unsafe-libyaml <- serde_yaml <- rompom). It only ever
+  # parses files the user owns: the configuration and rompom's own state files. Way out:
+  # move src/conf, src/state.rs and src/worker/run_state.rs to a safe-Rust YAML crate
+  # (`serde-saphyr`), which removes serde_yaml and this crate with it. Decided in #58, tracked in #60.
+  "RUSTSEC-2024-0449",
+]
