@@ -24,8 +24,12 @@ pkgs.pkgsStatic.rustPlatform.buildRustPackage {
     };
   };
 
-  # perl is required by openssl-src to build OpenSSL from source (vendored feature)
-  nativeBuildInputs = [pkgs.perl];
+  # nixpkgs' cargo setup hook exports OPENSSL_NO_VENDOR=1, so the `vendored` feature of the
+  # openssl crate is ignored here and openssl-sys must be handed an OpenSSL: the static musl
+  # one from nixpkgs, found through pkg-config. Outside Nix, `vendored` still builds it from
+  # source (openssl-src).
+  nativeBuildInputs = [pkgs.pkgsStatic.buildPackages.pkg-config];
+  buildInputs = [pkgs.pkgsStatic.openssl];
 
   # The release profile (opt-level, LTO, codegen-units, strip) lives in [profile.release]
   # in Cargo.toml, along with the reason panic = "abort" must stay out of it. It used to

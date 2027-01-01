@@ -57,6 +57,12 @@ jobs:
       - name: nix flake check
         run: nix flake check --print-build-logs
 
+      # The static musl binary, built the way release.yml builds it. `nix flake check`
+      # does not build the package, so without this step a nixpkgs or Cargo.lock update
+      # that breaks the build stays green until the next tag (issue #61).
+      - name: nix build (static musl binary)
+        run: nix build --print-build-logs
+
   audit:
     runs-on: ubuntu-latest
     # Advisory: a freshly published CVE must surface without turning every unrelated
