@@ -12,7 +12,7 @@ ignore = [
   # Direct dependency (`cargo tree -i chrono`: chrono <- rompom), used in one function,
   # `release_date` in src/emulationstation.rs, to parse a ScreenScraper date and print it
   # in the EmulationStation format. Way out: rewrite that function on `jiff` or `time`
-  # (the advisory's alternatives) and drop the crate. Decision recorded in issue #58.
+  # (the advisory's alternatives) and drop the crate. Decision recorded in issue #58, way out tracked in #60.
   "RUSTSEC-2026-0543",
 
   # unsafe-libyaml 0.2.11 — "unmaintained", repository archived, no patched version. Not a
@@ -21,6 +21,6 @@ ignore = [
   # (`cargo tree -i unsafe-libyaml`: unsafe-libyaml <- serde_yaml <- rompom). It only ever
   # parses files the user owns: the configuration and rompom's own state files. Way out:
   # move src/conf, src/state.rs and src/worker/run_state.rs to a safe-Rust YAML crate
-  # (`serde-saphyr`), which removes serde_yaml and this crate with it. Issue #58.
+  # (`serde-saphyr`), which removes serde_yaml and this crate with it. Decided in #58, tracked in #60.
   "RUSTSEC-2024-0449",
 ]
