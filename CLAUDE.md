@@ -226,6 +226,8 @@ src/
       downloads.rs          — handle_copy_rom, handle_download_rom, handle_download_medias
       save_state.rs         — handle_save_state, medias_to_sha1_map
   summary.rs                — Summary struct + print(), no ratatui dependency
+  yaml.rs                   — from_str() / to_string(): the only place that names the YAML crate
+                              (serde-saphyr), and where its two load-bearing options are set
 
 assets/
   templates/
@@ -437,6 +439,16 @@ workers are not held up by the file I/O, and it takes the lock poison-tolerantly
 `<path>.tmp`, the original to `<path>.old`, then `tmp` renamed onto `path`. A reader sees
 one whole file or the other, never a truncated YAML — which would load as an empty state
 and cause the very re-download this is meant to avoid.
+
+**Every YAML file goes through `src/yaml.rs`**, which sets two options no call site may
+drop. `null_as_string` keeps a blank key (`login:`) an empty string — without it the
+starter config `--init` writes does not load. `with_snippet: false` stops a parse error
+from quoting the lines around the mistake, which in the configuration are the lines
+holding the ScreenScraper passwords. The files themselves predate this parser:
+`src/fixtures/*-serde_yaml.yml` were written by serde_yaml 0.9.34 and are read back by
+the tests, so a state file from an older rompom keeps loading. Only the text written
+changed — double quotes where there were single ones, and a failed step in `run.yml` is
+`Failed: "cause"` where it was `!Failed 'cause'`; both forms are read.
 
 `SystemState::load()` returns `(state, Option<warning>)`. An unreadable state file used to
 be swallowed by `.ok()` and look exactly like a first run. The warning is printed **before**

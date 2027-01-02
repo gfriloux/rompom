@@ -73,14 +73,14 @@ pub fn collect_run_state(roms: &[Arc<Mutex<Rom>>]) -> RunState {
 /// would offer to continue a run whose statuses it cannot read.
 pub fn save_run_state(system_name: &str, state: &RunState) -> std::io::Result<()> {
   let path = format!("{}.run.yml", system_name);
-  let yaml = serde_yaml::to_string(state).map_err(std::io::Error::other)?;
+  let yaml = crate::yaml::to_string(state).map_err(std::io::Error::other)?;
   write_with_rotation(&path, &yaml)
 }
 
 /// Load a `RunState` from disk.
 pub fn load_run_state(path: &str) -> Result<RunState, Box<dyn std::error::Error>> {
   let content = std::fs::read_to_string(path)?;
-  let state = serde_yaml::from_str(&content)?;
+  let state = crate::yaml::from_str(&content)?;
   Ok(state)
 }
 

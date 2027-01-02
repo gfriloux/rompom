@@ -46,7 +46,7 @@ impl SystemState {
       }
     };
 
-    match serde_yaml::from_str(&data) {
+    match crate::yaml::from_str(&data) {
       Ok(state) => (state, None),
       Err(e) => (
         Self::default(),
@@ -61,7 +61,7 @@ impl SystemState {
   /// Serialises the state. Kept separate from writing so a caller can hold the mutex
   /// for the serialisation only, and do the file I/O without it.
   pub fn to_yaml(&self) -> std::io::Result<String> {
-    serde_yaml::to_string(self).map_err(std::io::Error::other)
+    crate::yaml::to_string(self).map_err(std::io::Error::other)
   }
 
   /// Atomically persist the state using a write-rename pattern.

@@ -9,6 +9,7 @@ mod state;
 mod summary;
 mod ui;
 mod worker;
+mod yaml;
 
 use std::{
   collections::HashMap,
