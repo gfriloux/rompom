@@ -12,6 +12,63 @@ git-cliff; they are preserved verbatim, with far more detail, in
 [SemVer]: https://semver.org/
 [Conventional Commits]: https://www.conventionalcommits.org/
 
+## [0.23.0] — 2027-01-02
+
+### Bug fixes
+
+- **package**: Point OpenBOR's description.xml at the .pak Batocera launches (#63) ([`82e0b42`](https://github.com/gfriloux/rompom/commit/82e0b4236f28f4a4786c3416a6ff0debfe9730f2))
+- **nix**: Link the static binary against nixpkgs OpenSSL ([`a41b1c7`](https://github.com/gfriloux/rompom/commit/a41b1c77af2f1eab97caa73abcd2968c3c0e928c))
+- **ui**: Iterate media dots directly instead of indexing ([`d6063e4`](https://github.com/gfriloux/rompom/commit/d6063e4fbad1617e33b850e9f5719f1b388dc96d))
+- **deps**: Clear fixable RustSec advisories and ignore the reqwest 0.11 stack ([`bd44530`](https://github.com/gfriloux/rompom/commit/bd44530c1c0e8196d2b79dc9c5361ca9a40c5c05))
+
+### Documentation
+
+- **plans**: Plan the move from serde_yaml to serde-saphyr ([`315b976`](https://github.com/gfriloux/rompom/commit/315b976f026317befd7f0c3c8e36c9286acd7b81))
+- **procedure**: Fix what the closing review found ([`c9692b8`](https://github.com/gfriloux/rompom/commit/c9692b8b034ee8539618f57a762a8fbca53a289a))
+- **procedure**: Record that OpenSpec is not rompom's planning process ([`5d19d47`](https://github.com/gfriloux/rompom/commit/5d19d47129ab710e35e19e588f589d07c2e21a77))
+- **procedure**: Arbitrate the superpowers skills ([`f0ccb04`](https://github.com/gfriloux/rompom/commit/f0ccb04ec12b21657319f110d9d4eed2e7d94b83))
+- **procedure**: Extend the plan template with constraints and interfaces ([`f6ca397`](https://github.com/gfriloux/rompom/commit/f6ca397b2b8e94035463f25afe61ec77cf8688d8))
+- **procedure**: Close a branch with one fresh review and a committed ledger ([`05a3050`](https://github.com/gfriloux/rompom/commit/05a30501dbab1ed7701d21f389410ba5b16c3d74))
+- **procedure**: State what the test law binds and what it does not ([`4635518`](https://github.com/gfriloux/rompom/commit/4635518f66fbbf0c975dbdddcc442d45808d7b10))
+- **procedure**: Require a root cause before a fix and evidence before a claim ([`a0535ad`](https://github.com/gfriloux/rompom/commit/a0535ad9181b72a2cdc94fadd74c07889ddfc14d))
+- **procedure**: Let Claude run the git flow under the interactive batch rule ([`5e12aac`](https://github.com/gfriloux/rompom/commit/5e12aac44b236afdde8a01647a6ff37a7508a5f7))
+- **procedure**: Size a change before planning it ([`1e6db0d`](https://github.com/gfriloux/rompom/commit/1e6db0de792b1c93f91fd7d2962ae3cf80c134b3))
+
+### Tests
+
+- **state**: Pin the YAML files written before the parser change ([`c2470b2`](https://github.com/gfriloux/rompom/commit/c2470b238e7511017c5a1fb838752b377223064d))
+- **package**: Pin template whitespace control byte for byte ([`280b47a`](https://github.com/gfriloux/rompom/commit/280b47ae246b9d9f66206c49c568256ebde94f02))
+
+### Miscellaneous
+
+- **state**: Read a state.yml of any length, and keep the last of a repeated key ([`abd017a`](https://github.com/gfriloux/rompom/commit/abd017ab457c71ddb25b421ab3869a3b86bd1eca))
+- **conf**: Parse and migrate the configuration with serde-saphyr ([`289eeee`](https://github.com/gfriloux/rompom/commit/289eeee09f38a20983595a3596ac40aabb923a6d))
+- **state**: Read and write state.yml and run.yml with serde-saphyr ([`a4e14cb`](https://github.com/gfriloux/rompom/commit/a4e14cb34caafa643d9f2de1aa1e2b0fbcedb3ca))
+- **audit**: Point the way out to issue #60 ([`d667b41`](https://github.com/gfriloux/rompom/commit/d667b416fc792866ac34b022fea252fbaf618be8))
+- **audit**: Accept the chrono and unsafe-libyaml unmaintained advisories ([`670f207`](https://github.com/gfriloux/rompom/commit/670f207e764a5b89e4443dc1debe5d6f79a060cc))
+- **plans**: Settle the two items left to the maintainer ([`da1fad2`](https://github.com/gfriloux/rompom/commit/da1fad24df776b038d2c10c44f6afef22a5d8270))
+- **plans**: Record the closing review and its fix pass ([`ced7213`](https://github.com/gfriloux/rompom/commit/ced7213e3385d91ce01efd4406e732a7a86cb47c))
+- **plans**: Record the superpowers arbitration chantier ([`00a9d91`](https://github.com/gfriloux/rompom/commit/00a9d9115baf318db0763f9cf7cca8108ba01ba6))
+
+### Dependencies
+
+- **deps**: Drop serde_yaml and unsafe-libyaml ([`684976b`](https://github.com/gfriloux/rompom/commit/684976b29798e33f64f50da200190ccb01d86df3))
+- **deps**: Drop chrono, format release dates by hand (#64) ([`cf3e937`](https://github.com/gfriloux/rompom/commit/cf3e937f1d4a1398949cd1c056d793c8debaa581))
+- **deps**: Update Rust crate serde_json to v1.0.158 ([`3d577ef`](https://github.com/gfriloux/rompom/commit/3d577efbe328cb48a027ba73c99b601da1d87b83))
+- **deps**: Update cachix/install-nix-action action to v32 ([`9123727`](https://github.com/gfriloux/rompom/commit/91237275b4409cd45dcd37fd2a7475e74209a3f6))
+- **deps**: Lock file maintenance ([`ad0f952`](https://github.com/gfriloux/rompom/commit/ad0f9526df40f21726087484993793aa0384fa7b))
+- **deps**: Update minijinja to v3 ([`e56ea95`](https://github.com/gfriloux/rompom/commit/e56ea95d1aab0e14743b5121239cca138a9def6a))
+- **deps**: Update Rust crate dirs to v7 ([`e653bd1`](https://github.com/gfriloux/rompom/commit/e653bd1798f230f78963433222e21030afdf8c27))
+- **deps**: Update Rust crate quick-xml to 0.43.0 ([`afcb782`](https://github.com/gfriloux/rompom/commit/afcb782b250aeab1653b46c8a73db34a5e049f8a))
+- **deps**: Update Rust crate serde to v1.0.230 ([`6afa3b0`](https://github.com/gfriloux/rompom/commit/6afa3b0ad11ca37daea58025b9fc266dfaa5e3c6))
+- **deps**: Update Rust crate ctrlc to v3.5.4 ([`18ed73b`](https://github.com/gfriloux/rompom/commit/18ed73b2f0bd5f1ae86a93284bab0f06ea50e6ca))
+- **deps**: Update Rust crate openssl to v0.10.83 ([`da30b8d`](https://github.com/gfriloux/rompom/commit/da30b8d1d2541285721848f0fd8767e6b024612e))
+- **deps**: Update Rust crate crossbeam-channel to v0.5.17 ([`f13af54`](https://github.com/gfriloux/rompom/commit/f13af54e366cc1153a1099f6c016ee4172ee4755))
+- **deps**: Update Rust crate crc32fast to v1.5.6 ([`01f4e8b`](https://github.com/gfriloux/rompom/commit/01f4e8bf562a41db7bb2f31ee10e1938bb5b1331))
+- **deps**: Update Rust crate minijinja to v2.24.0 ([`7de1f91`](https://github.com/gfriloux/rompom/commit/7de1f91bebf5a10edc6073872cadbb66cd971691))
+- **deps**: Update Rust crate chrono to v0.4.46 ([`c003bad`](https://github.com/gfriloux/rompom/commit/c003bad6d91980f2c0b511991acde3db14d6bf32))
+- **deps**: Move to reqwest 0.12 and drop the rustls 0.21 audit ignores ([`62da394`](https://github.com/gfriloux/rompom/commit/62da3941ed0659fc6e371105f1450bd282ca5b47))
+
 ## [0.22.0] — 2026-08-13
 
 ### Features
