@@ -128,7 +128,11 @@ Handles two migrations independently, in order:
    writes the result back to `rompom.yml`.
 2. **`ia_items` present (old format)** — automatically rewrites each system's `ia_items`
    to the new `source.internet_archive` format, converting `filter: "*.zip"` (string) to
-   `filter: ["*.zip"]` (list). Uses `serde_yaml::Value` to preserve the rest of the file.
+   `filter: ["*.zip"]` (list). `migrate_ia_items()` edits the file as an untyped tree
+   (`serde_json::Value` with `preserve_order`, read by `yaml::from_str_untyped()`), so keys
+   rompom does not know survive, in the order they were written. Comments do not.
+   The untyped read has its own options: left to guess, the parser turns a directory
+   called `007` into the number 7 and a system called `yes` into a boolean.
 
 Exits 0 on success. If the config is already up to date, prints a message and exits.
 
@@ -184,7 +188,7 @@ src/
   collect.rs                — disc_indicator() / group_multi_disc(): multi-disc grouping,
                               pure and unit-tested (moved out of main.rs in v0.18)
   conf/
-    mod.rs                  — Config loading (serde_yaml), Conf / System / Source enum
+    mod.rs                  — Config loading (through yaml.rs), Conf / System / Source enum
     update.rs               — --update-config TUI: lang selection + ia_items migration
   emulationstation.rs       — Game struct (serde Serialize) + Game::from_jeuinfo(); serialized via quick-xml
   hash.rs                   — sha1_file / md5_file / crc32_file: streamed, lowercase hex,

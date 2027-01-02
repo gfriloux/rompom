@@ -68,7 +68,6 @@ struct SystemRaw {
   pub dir: String,
   pub ia_items: Option<Vec<ItemOld>>,
   #[serde(default)]
-  #[serde(with = "serde_yaml::with::singleton_map_recursive")]
   pub source: Option<Source>,
 }
 
@@ -98,7 +97,7 @@ pub struct Conf {
 
 // Without a `display`, snafu falls back to the variant name: a missing config file
 // reported itself as "ReadConfiguration", dropping both the path it tried and the
-// reason. serde_yaml puts the line and column in its own Display, so `{source}` is
+// reason. The YAML error puts the line and column in its own Display, so `{source}` is
 // what makes a YAML mistake findable.
 #[derive(Debug, Snafu)]
 pub enum Error {
@@ -110,7 +109,10 @@ pub enum Error {
   },
   #[snafu(display("invalid configuration in {}: {}", path.display(), source))]
   ParseConfiguration {
-    source: serde_yaml::Error,
+    // Boxed: the YAML error is well over a hundred bytes, and an `Err` that size is
+    // paid for by every `Result` on the way up, including the ones that are `Ok`.
+    #[snafu(source(from(crate::yaml::Error, Box::new)))]
+    source: Box<crate::yaml::Error>,
     path: PathBuf,
   },
   #[snafu(display("cannot write the configuration file {}: {}", path.display(), source))]
@@ -121,7 +123,7 @@ pub enum Error {
   },
   #[snafu(display("cannot serialise the updated configuration for {}: {}", path.display(), source))]
   SerializeConfiguration {
-    source: serde_yaml::Error,
+    source: crate::yaml::WriteError,
     path: PathBuf,
   },
   #[snafu(display("Configuration needs to be updated. Run: rompom --update-config"))]
@@ -160,7 +162,7 @@ impl Conf {
   pub fn load(file: &String) -> Result<Conf> {
     let data = fs::read_to_string(file.clone()).context(ReadConfigurationSnafu { path: file })?;
     let raw: ConfRaw =
-      serde_yaml::from_str(data.as_str()).context(ParseConfigurationSnafu { path: file })?;
+      crate::yaml::from_str(data.as_str()).context(ParseConfigurationSnafu { path: file })?;
 
     let lang = match raw.lang {
       Some(l) if !l.is_empty() => l,
@@ -275,13 +277,13 @@ mod tests {
     assert!(!message.contains("ReadConfiguration"), "got: {}", message);
   }
 
-  /// The whole value of `{source}` here: serde_yaml carries the line and column, and a
+  /// The whole value of `{source}` here: the YAML error carries the line and column, and a
   /// YAML mistake is otherwise a needle in a config that lists every system.
   #[test]
   fn a_yaml_mistake_points_at_the_line() {
-    let source = serde_yaml::from_str::<ConfRaw>("screenscraper:\n  dev: [\n").unwrap_err();
+    let source = crate::yaml::from_str::<ConfRaw>("screenscraper:\n  dev: [\n").unwrap_err();
     let error = Error::ParseConfiguration {
-      source,
+      source: Box::new(source),
       path: PathBuf::from("/home/user/.config/rompom.yml"),
     };
     let message = error.to_string();
@@ -300,11 +302,11 @@ mod tests {
   fn each_failure_reads_differently() {
     let path = PathBuf::from("/home/user/.config/rompom.yml");
     let parse = Error::ParseConfiguration {
-      source: serde_yaml::from_str::<ConfRaw>("[").unwrap_err(),
+      source: Box::new(crate::yaml::from_str::<ConfRaw>("[").unwrap_err()),
       path: path.clone(),
     };
     let serialize = Error::SerializeConfiguration {
-      source: serde_yaml::from_str::<ConfRaw>("[").unwrap_err(),
+      source: <crate::yaml::WriteError as serde::ser::Error>::custom("a value YAML cannot hold"),
       path,
     };
 

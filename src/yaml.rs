@@ -31,6 +31,24 @@ pub fn from_str<T: DeserializeOwned>(document: &str) -> Result<T, Error> {
   serde_saphyr::from_str_with_options(document, options)
 }
 
+/// Reads a YAML document nobody has described, to edit it and write it back.
+///
+/// Without a Rust type to aim for, the parser has to guess what each scalar is, and the
+/// defaults guess generously: a directory called `007` comes back as the number 7 and a
+/// system called `yes` as a boolean. Rewriting the file would then change values the
+/// edit never touched. These options keep such spellings as the strings they were
+/// written as — which is also what the previous parser did.
+pub fn from_str_untyped(document: &str) -> Result<serde_json::Value, Error> {
+  let options = serde_saphyr::options! {
+    null_as_string: true,
+    with_snippet: false,
+    strict_booleans: true,
+    leading_zero_numbers_as_strings: true,
+    allow_numeric_underscores: false,
+  };
+  serde_saphyr::from_str_with_options(document, options)
+}
+
 /// Writes a value as a YAML document.
 pub fn to_string<T: Serialize>(value: &T) -> Result<String, WriteError> {
   serde_saphyr::to_string(value)
@@ -69,6 +87,23 @@ mod tests {
 
     assert!(message.contains("line 2"), "got: {}", message);
     assert!(!message.contains("hunter2"), "got: {}", message);
+  }
+
+  /// An untyped read followed by a write must hand back the scalars it was given.
+  #[test]
+  fn an_untyped_read_keeps_the_spelling_of_strings() {
+    let document = "dir: 007\nname: yes\nbasename: 1_000\nid: 42\nfilter: \"*.zip\"\n";
+    let value = from_str_untyped(document).unwrap();
+
+    assert_eq!(value["dir"], "007");
+    assert_eq!(value["name"], "yes");
+    assert_eq!(value["basename"], "1_000");
+    assert_eq!(value["id"], 42);
+
+    let reread = from_str_untyped(&to_string(&value).unwrap()).unwrap();
+    assert_eq!(reread, value);
+    let keys: Vec<&String> = reread.as_object().unwrap().keys().collect();
+    assert_eq!(keys, ["dir", "name", "basename", "id", "filter"]);
   }
 
   /// A key with nothing after it is YAML null, and a `String` field has always taken
