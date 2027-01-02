@@ -5,14 +5,7 @@
 # red run means a genuinely new advisory rather than a backlog everyone has learned to
 # ignore. Never add an ID here without a justification and a tracked way out.
 
+# Empty since #60: chrono and serde_yaml (which pulled unsafe-libyaml) were both replaced
+# rather than accepted. An empty list is the steady state to get back to.
 [advisories]
-ignore = [
-  # unsafe-libyaml 0.2.11 — "unmaintained", repository archived, no patched version. Not a
-  # vulnerability either, but it is c2rust-translated libyaml, so a parser bug found later
-  # will stay. Pulled in by serde_yaml 0.9.34+deprecated, a direct dependency
-  # (`cargo tree -i unsafe-libyaml`: unsafe-libyaml <- serde_yaml <- rompom). It only ever
-  # parses files the user owns: the configuration and rompom's own state files. Way out:
-  # move src/conf, src/state.rs and src/worker/run_state.rs to a safe-Rust YAML crate
-  # (`serde-saphyr`), which removes serde_yaml and this crate with it. Decided in #58, tracked in #60.
-  "RUSTSEC-2024-0449",
-]
+ignore = []

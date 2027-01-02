@@ -128,7 +128,11 @@ Handles two migrations independently, in order:
    writes the result back to `rompom.yml`.
 2. **`ia_items` present (old format)** — automatically rewrites each system's `ia_items`
    to the new `source.internet_archive` format, converting `filter: "*.zip"` (string) to
-   `filter: ["*.zip"]` (list). Uses `serde_yaml::Value` to preserve the rest of the file.
+   `filter: ["*.zip"]` (list). `migrate_ia_items()` edits the file as an untyped tree
+   (`serde_json::Value` with `preserve_order`, read by `yaml::from_str_untyped()`), so keys
+   rompom does not know survive, in the order they were written. Comments do not.
+   The untyped read has its own options: left to guess, the parser turns a directory
+   called `007` into the number 7 and a system called `yes` into a boolean.
 
 Exits 0 on success. If the config is already up to date, prints a message and exits.
 
@@ -184,7 +188,7 @@ src/
   collect.rs                — disc_indicator() / group_multi_disc(): multi-disc grouping,
                               pure and unit-tested (moved out of main.rs in v0.18)
   conf/
-    mod.rs                  — Config loading (serde_yaml), Conf / System / Source enum
+    mod.rs                  — Config loading (through yaml.rs), Conf / System / Source enum
     update.rs               — --update-config TUI: lang selection + ia_items migration
   emulationstation.rs       — Game struct (serde Serialize) + Game::from_jeuinfo(); serialized via quick-xml
   hash.rs                   — sha1_file / md5_file / crc32_file: streamed, lowercase hex,
@@ -226,6 +230,8 @@ src/
       downloads.rs          — handle_copy_rom, handle_download_rom, handle_download_medias
       save_state.rs         — handle_save_state, medias_to_sha1_map
   summary.rs                — Summary struct + print(), no ratatui dependency
+  yaml.rs                   — from_str() / to_string(): the only place that names the YAML crate
+                              (serde-saphyr), and where its two load-bearing options are set
 
 assets/
   templates/
@@ -437,6 +443,21 @@ workers are not held up by the file I/O, and it takes the lock poison-tolerantly
 `<path>.tmp`, the original to `<path>.old`, then `tmp` renamed onto `path`. A reader sees
 one whole file or the other, never a truncated YAML — which would load as an empty state
 and cause the very re-download this is meant to avoid.
+
+**Every YAML file goes through `src/yaml.rs`**, which sets the options no call site may
+drop. `null_as_string` keeps a blank key (`login:`) an empty string — without it the
+starter config `--init` writes does not load. `with_snippet: false` stops a parse error
+from quoting the lines around the mistake, which in the configuration are the lines
+holding the ScreenScraper passwords. Two more are there for the state file. The parser
+caps a document at a million events by default, which a `state.yml` reaches around
+30 000 ROMs: past it the state was refused whole and every ROM treated as new, on every
+run — so the size caps are lifted (`no_size_limit()`), the ones on nesting depth and alias
+expansion kept. And a key written twice keeps its last value (`LastWins`) rather than
+sinking the file. The files themselves predate this parser:
+`src/fixtures/*-serde_yaml.yml` were written by serde_yaml 0.9.34 and are read back by
+the tests, so a state file from an older rompom keeps loading. Only the text written
+changed — double quotes where there were single ones, and a failed step in `run.yml` is
+`Failed: "cause"` where it was `!Failed 'cause'`; both forms are read.
 
 `SystemState::load()` returns `(state, Option<warning>)`. An unreadable state file used to
 be swallowed by `.ok()` and look exactly like a first run. The warning is printed **before**

@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::{collections::HashMap, path::Path};
 
-#[derive(Debug, Default, Serialize, Deserialize)]
+#[derive(Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct RomStateEntry {
   pub ss_game_id: Option<String>,
   pub rom_sha1: String,
@@ -46,7 +46,7 @@ impl SystemState {
       }
     };
 
-    match serde_yaml::from_str(&data) {
+    match crate::yaml::from_str(&data) {
       Ok(state) => (state, None),
       Err(e) => (
         Self::default(),
@@ -61,7 +61,7 @@ impl SystemState {
   /// Serialises the state. Kept separate from writing so a caller can hold the mutex
   /// for the serialisation only, and do the file I/O without it.
   pub fn to_yaml(&self) -> std::io::Result<String> {
-    serde_yaml::to_string(self).map_err(std::io::Error::other)
+    crate::yaml::to_string(self).map_err(std::io::Error::other)
   }
 
   /// Atomically persist the state using a write-rename pattern.
@@ -144,6 +144,79 @@ mod tests {
       },
     );
     state
+  }
+
+  /// What `fixtures/state-serde_yaml.yml` holds. The keys are the ones a YAML writer has
+  /// to quote or a YAML reader is tempted to retype: a ROM called `yes`, `007.zip` or
+  /// `~` must come back as that string, and a sha1 made of digits as a string too.
+  fn pinned() -> SystemState {
+    let names = [
+      "Panzer Dragoon Saga (USA) (Disc 1).chd",
+      "Zelda: A Link to the Past.zip",
+      "it's \"quoted\".zip",
+      "Pokémon – Édition #1.zip",
+      " leading space.zip",
+      "- dash.zip",
+      "[bracket].zip",
+      "{brace}.zip",
+      "!bang.zip",
+      "&amp.zip",
+      "*star.zip",
+      "trailing colon:",
+      "yes",
+      "true",
+      "null",
+      "~",
+      "007.zip",
+      "1e3",
+      "0x1F",
+      "",
+    ];
+    let mut state = SystemState::default();
+    for (i, name) in names.iter().enumerate() {
+      let i = i as u64;
+      state.insert(
+        name.to_string(),
+        RomStateEntry {
+          ss_game_id: (!i.is_multiple_of(3)).then(|| (1000 + i).to_string()),
+          rom_sha1: if i.is_multiple_of(2) {
+            "0e12345678901234567890123456789012345678".to_string()
+          } else {
+            "1234567890123456789012345678901234567890".to_string()
+          },
+          rom_mtime: 1_700_000_000 + i,
+          rom_size: u64::MAX - i,
+          medias: HashMap::from([
+            (
+              "video".to_string(),
+              Some("da39a3ee5e6b4b0d3255bfef95601890afd80709".to_string()),
+            ),
+            ("manual".to_string(), None),
+          ]),
+          extra_disc_sha1s: if i.is_multiple_of(4) {
+            vec!["0000000000000000000000000000000000000000".to_string()]
+          } else {
+            Vec::new()
+          },
+        },
+      );
+    }
+    state
+  }
+
+  /// The file was written by serde_yaml 0.9.34, the parser every state file in the wild
+  /// came out of. Whatever reads state files has to read this one: a state that loads
+  /// empty, or with one key retyped, re-downloads the ROM and bumps its pkgver.
+  #[test]
+  fn reads_a_state_written_by_serde_yaml() {
+    let dir = scratch("pinned");
+    let path = dir.join("system.state.yml");
+    std::fs::write(&path, include_str!("fixtures/state-serde_yaml.yml")).unwrap();
+
+    let (loaded, warning) = SystemState::load(path.to_str().unwrap());
+
+    assert_eq!(warning, None);
+    assert_eq!(loaded.roms, pinned().roms);
   }
 
   /// Everything the fast paths depend on has to survive the round trip: lose `rom_mtime`

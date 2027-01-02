@@ -73,14 +73,14 @@ pub fn collect_run_state(roms: &[Arc<Mutex<Rom>>]) -> RunState {
 /// would offer to continue a run whose statuses it cannot read.
 pub fn save_run_state(system_name: &str, state: &RunState) -> std::io::Result<()> {
   let path = format!("{}.run.yml", system_name);
-  let yaml = serde_yaml::to_string(state).map_err(std::io::Error::other)?;
+  let yaml = crate::yaml::to_string(state).map_err(std::io::Error::other)?;
   write_with_rotation(&path, &yaml)
 }
 
 /// Load a `RunState` from disk.
 pub fn load_run_state(path: &str) -> Result<RunState, Box<dyn std::error::Error>> {
   let content = std::fs::read_to_string(path)?;
-  let state = serde_yaml::from_str(&content)?;
+  let state = crate::yaml::from_str(&content)?;
   Ok(state)
 }
 
@@ -195,6 +195,49 @@ fn failure_cause(pipeline: &[Step]) -> Option<String> {
 mod tests {
   use super::*;
   use crate::rom::{StepData, StepKind};
+
+  fn pinned_run() -> RunState {
+    RunState {
+      roms: vec![
+        RunRomEntry {
+          filename: "Sonic The Hedgehog (World).zip".to_string(),
+          step_statuses: vec![
+            RunStepStatus::Done,
+            RunStepStatus::Done,
+            RunStepStatus::Skipped,
+            RunStepStatus::InProgress,
+            RunStepStatus::Pending,
+          ],
+        },
+        RunRomEntry {
+          filename: "Zelda: A Link to the Past.zip".to_string(),
+          step_statuses: vec![
+            RunStepStatus::Failed("media video: HTTP 404: not found".to_string()),
+            RunStepStatus::Failed(String::new()),
+            RunStepStatus::Failed("it's \"quoted\"\non two lines".to_string()),
+          ],
+        },
+      ],
+    }
+  }
+
+  /// `Failed(String)` is the one status with a payload, and serde_yaml 0.9.34 wrote it as
+  /// a YAML tag (`!Failed 'cause'`). A reader that cannot take that form refuses every
+  /// interrupted run left behind by an older rompom.
+  #[test]
+  fn reads_a_run_written_by_serde_yaml() {
+    let path = std::env::temp_dir().join("rompom-run-state-tests-pinned.run.yml");
+    std::fs::write(&path, include_str!("../fixtures/run-serde_yaml.yml")).unwrap();
+
+    let loaded = load_run_state(path.to_str().unwrap()).unwrap();
+
+    let expected = pinned_run();
+    assert_eq!(loaded.roms.len(), expected.roms.len());
+    for (got, want) in loaded.roms.iter().zip(&expected.roms) {
+      assert_eq!(got.filename, want.filename);
+      assert_eq!(got.step_statuses, want.step_statuses);
+    }
+  }
 
   /// Same shape as the folder DAG: 7 steps, WaitModal Skipped by default, SaveState
   /// the single leaf waiting on two predecessors.

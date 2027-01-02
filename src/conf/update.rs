@@ -128,11 +128,61 @@ pub(super) fn order_languages_tui() -> Option<Vec<String>> {
   result
 }
 
+/// Rewrites every system's `ia_items` as a `source.internet_archive` block, and returns
+/// the new document. `file` is only there to name the configuration in an error.
+///
+/// The document is edited as an untyped tree rather than through `ConfRaw`, so that
+/// whatever else the file holds — keys rompom does not know included — comes out the
+/// other side, in the order it went in. Comments do not: no tree keeps them.
+///
+/// `filter` was a single string and is now a list, and a system that had no `ia_items`
+/// is left exactly as it was.
+fn migrate_ia_items(data: &str, file: &str) -> Result<String> {
+  use serde_json::{json, Value};
+
+  let mut document =
+    crate::yaml::from_str_untyped(data).context(ParseConfigurationSnafu { path: file })?;
+
+  let systems = document
+    .get_mut("systems")
+    .and_then(Value::as_array_mut)
+    .map(Vec::as_mut_slice)
+    .unwrap_or_default();
+
+  for system in systems {
+    let Some(system) = system.as_object_mut() else {
+      continue;
+    };
+    // `shift_remove`, not `remove`: with insertion order kept, `remove` fills the hole
+    // with the last key and so reorders the system it was asked to leave alone.
+    let Some(ia_items) = system.shift_remove("ia_items") else {
+      continue;
+    };
+
+    let items: Vec<Value> = ia_items
+      .as_array()
+      .map(Vec::as_slice)
+      .unwrap_or_default()
+      .iter()
+      .map(|item| {
+        json!({
+          "item": item["item"],
+          "filter": [item["filter"].as_str().unwrap_or("*")],
+        })
+      })
+      .collect();
+
+    system.insert("source".to_string(), json!({ "internet_archive": items }));
+  }
+
+  crate::yaml::to_string(&document).context(SerializeConfigurationSnafu { path: file })
+}
+
 impl Conf {
   pub fn update(file: &str) -> Result<()> {
     let data = fs::read_to_string(file).context(ReadConfigurationSnafu { path: file })?;
     let raw: ConfRaw =
-      serde_yaml::from_str(data.as_str()).context(ParseConfigurationSnafu { path: file })?;
+      crate::yaml::from_str(data.as_str()).context(ParseConfigurationSnafu { path: file })?;
 
     let lang_missing = raw.lang.as_ref().is_none_or(|l| l.is_empty());
     let ia_items_present = raw.systems.iter().any(|s| s.ia_items.is_some());
@@ -190,57 +240,106 @@ impl Conf {
 
     // Migration 2 : ia_items → source.internet_archive
     if ia_items_present {
-      let mut value: serde_yaml::Value =
-        serde_yaml::from_str(&data).context(ParseConfigurationSnafu { path: file })?;
-
-      if let Some(systems) = value.get_mut("systems").and_then(|s| s.as_sequence_mut()) {
-        for system in systems.iter_mut() {
-          let ia_items = match system.get("ia_items") {
-            Some(v) => v.clone(),
-            None => continue,
-          };
-
-          let new_items: Vec<serde_yaml::Value> = ia_items
-            .as_sequence()
-            .unwrap_or(&vec![])
-            .iter()
-            .map(|item| {
-              let mut new_item = serde_yaml::Mapping::new();
-              new_item.insert(
-                serde_yaml::Value::String("item".to_string()),
-                item["item"].clone(),
-              );
-              let filter = item["filter"].as_str().unwrap_or("*");
-              new_item.insert(
-                serde_yaml::Value::String("filter".to_string()),
-                serde_yaml::Value::Sequence(vec![serde_yaml::Value::String(filter.to_string())]),
-              );
-              serde_yaml::Value::Mapping(new_item)
-            })
-            .collect();
-
-          let mut source_map = serde_yaml::Mapping::new();
-          source_map.insert(
-            serde_yaml::Value::String("internet_archive".to_string()),
-            serde_yaml::Value::Sequence(new_items),
-          );
-
-          if let Some(map) = system.as_mapping_mut() {
-            map.remove("ia_items");
-            map.insert(
-              serde_yaml::Value::String("source".to_string()),
-              serde_yaml::Value::Mapping(source_map),
-            );
-          }
-        }
-      }
-
-      let updated =
-        serde_yaml::to_string(&value).context(SerializeConfigurationSnafu { path: file })?;
+      let updated = migrate_ia_items(&data, file)?;
       fs::write(file, updated).context(WriteConfigurationSnafu { path: file })?;
       println!("Configuration updated: ia_items migrated to source.internet_archive");
     }
 
     Ok(())
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  const OLD_FORMAT: &str = include_str!("../fixtures/conf-ia_items.yml");
+
+  fn migrated() -> serde_json::Value {
+    let document = migrate_ia_items(OLD_FORMAT, "rompom.yml").unwrap();
+    crate::yaml::from_str_untyped(&document).unwrap()
+  }
+
+  /// `ia_items` goes, `source.internet_archive` arrives, and `filter` becomes a list.
+  #[test]
+  fn ia_items_become_an_internet_archive_source() {
+    let document = migrated();
+    let atomiswave = &document["systems"][1];
+
+    assert!(atomiswave.get("ia_items").is_none());
+    assert_eq!(
+      atomiswave["source"]["internet_archive"],
+      serde_json::json!([
+        { "item": "atomiswave_complete", "filter": ["*.zip"] },
+        { "item": "atomiswave_extras", "filter": ["*.7z"] },
+      ])
+    );
+  }
+
+  /// The migration is not the owner of the file. A key it has never heard of stays, the
+  /// keys keep their order, and a system with nothing to migrate is not given a `source`.
+  /// In the fixture `ia_items` sits in the middle of its system: taking it out must not
+  /// pull the last key into the gap.
+  #[test]
+  fn the_rest_of_the_file_is_left_as_it_was() {
+    let document = migrated();
+
+    let top: Vec<&String> = document.as_object().unwrap().keys().collect();
+    assert_eq!(top, ["screenscraper", "lang", "systems"]);
+    assert_eq!(
+      document["screenscraper"]["user"]["password"],
+      "userpassword"
+    );
+    assert_eq!(document["lang"], serde_json::json!(["fr", "en"]));
+
+    let atomiswave: Vec<&String> = document["systems"][1].as_object().unwrap().keys().collect();
+    assert_eq!(
+      atomiswave,
+      [
+        "name",
+        "id",
+        "basename",
+        "depends",
+        "dir",
+        "a_key_rompom_does_not_know",
+        "source"
+      ]
+    );
+
+    let neogeo = &document["systems"][2];
+    assert!(neogeo.get("source").is_none());
+    assert_eq!(neogeo["dir"], "neogeo");
+  }
+
+  /// What the migration is for: the file it writes loads, and no longer asks to be
+  /// migrated.
+  #[test]
+  fn a_migrated_config_loads() {
+    let document = migrate_ia_items(OLD_FORMAT, "rompom.yml").unwrap();
+    let path = std::env::temp_dir().join("rompom-update-tests-migrated.yml");
+    fs::write(&path, document).unwrap();
+
+    let conf = Conf::load(&path.to_str().unwrap().to_string()).unwrap();
+
+    match conf.find_system("snes").unwrap().source {
+      Some(super::super::Source::InternetArchive(items)) => {
+        assert_eq!(items[0].item, "No-Intro_Nintendo-Super-NES");
+        assert_eq!(items[0].filter, vec!["*.zip".to_string()]);
+      }
+      other => panic!("expected an Internet Archive source, got: {:?}", other),
+    }
+  }
+
+  /// A mistake in the file is reported with its line, and with none of the file.
+  #[test]
+  fn a_broken_config_is_not_quoted_back() {
+    let broken = "screenscraper:\n  user:\n    password: hunter2-do-not-print\nsystems: [\n";
+    let message = migrate_ia_items(broken, "rompom.yml")
+      .unwrap_err()
+      .to_string();
+
+    assert!(message.contains("rompom.yml"), "got: {}", message);
+    assert!(message.contains("line"), "got: {}", message);
+    assert!(!message.contains("hunter2"), "got: {}", message);
   }
 }

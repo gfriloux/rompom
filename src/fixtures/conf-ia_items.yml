@@ -1,0 +1,40 @@
+# A configuration from before `source` existed: each system lists `ia_items`, and
+# `filter` is a single string.
+screenscraper:
+  dev:
+    login: devlogin
+    password: devpassword
+  user:
+    login: userlogin
+    password: userpassword
+
+lang:
+  - fr
+  - en
+
+systems:
+  -
+    name: snes
+    id: 4
+    basename: snes-rom-
+    dir: snes
+    ia_items:
+      - item: No-Intro_Nintendo-Super-NES
+        filter: "*.zip"
+  -
+    name: atomiswave
+    id: 53
+    ia_items:
+      - item: atomiswave_complete
+        filter: "*.zip"
+      - item: atomiswave_extras
+        filter: "*.7z"
+    basename: atomiswave-rom-
+    depends: bios-atomiswave
+    dir: atomiswave
+    a_key_rompom_does_not_know: kept
+  -
+    name: neogeo
+    id: 142
+    basename: neogeo-rom-
+    dir: neogeo

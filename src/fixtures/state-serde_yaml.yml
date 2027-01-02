@@ -1,0 +1,186 @@
+roms:
+  '!bang.zip':
+    ss_game_id: '1008'
+    rom_sha1: '0e12345678901234567890123456789012345678'
+    rom_mtime: 1700000008
+    rom_size: 18446744073709551607
+    medias:
+      video: da39a3ee5e6b4b0d3255bfef95601890afd80709
+      manual: null
+    extra_disc_sha1s:
+    - '0000000000000000000000000000000000000000'
+  'trailing colon:':
+    ss_game_id: '1011'
+    rom_sha1: '1234567890123456789012345678901234567890'
+    rom_mtime: 1700000011
+    rom_size: 18446744073709551604
+    medias:
+      video: da39a3ee5e6b4b0d3255bfef95601890afd80709
+      manual: null
+    extra_disc_sha1s: []
+  Panzer Dragoon Saga (USA) (Disc 1).chd:
+    ss_game_id: null
+    rom_sha1: '0e12345678901234567890123456789012345678'
+    rom_mtime: 1700000000
+    rom_size: 18446744073709551615
+    medias:
+      manual: null
+      video: da39a3ee5e6b4b0d3255bfef95601890afd80709
+    extra_disc_sha1s:
+    - '0000000000000000000000000000000000000000'
+  'true':
+    ss_game_id: '1013'
+    rom_sha1: '1234567890123456789012345678901234567890'
+    rom_mtime: 1700000013
+    rom_size: 18446744073709551602
+    medias:
+      video: da39a3ee5e6b4b0d3255bfef95601890afd80709
+      manual: null
+    extra_disc_sha1s: []
+  '1e3':
+    ss_game_id: '1017'
+    rom_sha1: '1234567890123456789012345678901234567890'
+    rom_mtime: 1700000017
+    rom_size: 18446744073709551598
+    medias:
+      video: da39a3ee5e6b4b0d3255bfef95601890afd80709
+      manual: null
+    extra_disc_sha1s: []
+  'null':
+    ss_game_id: '1014'
+    rom_sha1: '0e12345678901234567890123456789012345678'
+    rom_mtime: 1700000014
+    rom_size: 18446744073709551601
+    medias:
+      video: da39a3ee5e6b4b0d3255bfef95601890afd80709
+      manual: null
+    extra_disc_sha1s: []
+  'Pokémon – Édition #1.zip':
+    ss_game_id: null
+    rom_sha1: '1234567890123456789012345678901234567890'
+    rom_mtime: 1700000003
+    rom_size: 18446744073709551612
+    medias:
+      manual: null
+      video: da39a3ee5e6b4b0d3255bfef95601890afd80709
+    extra_disc_sha1s: []
+  'Zelda: A Link to the Past.zip':
+    ss_game_id: '1001'
+    rom_sha1: '1234567890123456789012345678901234567890'
+    rom_mtime: 1700000001
+    rom_size: 18446744073709551614
+    medias:
+      manual: null
+      video: da39a3ee5e6b4b0d3255bfef95601890afd80709
+    extra_disc_sha1s: []
+  it's "quoted".zip:
+    ss_game_id: '1002'
+    rom_sha1: '0e12345678901234567890123456789012345678'
+    rom_mtime: 1700000002
+    rom_size: 18446744073709551613
+    medias:
+      manual: null
+      video: da39a3ee5e6b4b0d3255bfef95601890afd80709
+    extra_disc_sha1s: []
+  '*star.zip':
+    ss_game_id: '1010'
+    rom_sha1: '0e12345678901234567890123456789012345678'
+    rom_mtime: 1700000010
+    rom_size: 18446744073709551605
+    medias:
+      manual: null
+      video: da39a3ee5e6b4b0d3255bfef95601890afd80709
+    extra_disc_sha1s: []
+  yes:
+    ss_game_id: null
+    rom_sha1: '0e12345678901234567890123456789012345678'
+    rom_mtime: 1700000012
+    rom_size: 18446744073709551603
+    medias:
+      video: da39a3ee5e6b4b0d3255bfef95601890afd80709
+      manual: null
+    extra_disc_sha1s:
+    - '0000000000000000000000000000000000000000'
+  007.zip:
+    ss_game_id: '1016'
+    rom_sha1: '0e12345678901234567890123456789012345678'
+    rom_mtime: 1700000016
+    rom_size: 18446744073709551599
+    medias:
+      manual: null
+      video: da39a3ee5e6b4b0d3255bfef95601890afd80709
+    extra_disc_sha1s:
+    - '0000000000000000000000000000000000000000'
+  '0x1F':
+    ss_game_id: null
+    rom_sha1: '0e12345678901234567890123456789012345678'
+    rom_mtime: 1700000018
+    rom_size: 18446744073709551597
+    medias:
+      manual: null
+      video: da39a3ee5e6b4b0d3255bfef95601890afd80709
+    extra_disc_sha1s: []
+  '&amp.zip':
+    ss_game_id: null
+    rom_sha1: '1234567890123456789012345678901234567890'
+    rom_mtime: 1700000009
+    rom_size: 18446744073709551606
+    medias:
+      manual: null
+      video: da39a3ee5e6b4b0d3255bfef95601890afd80709
+    extra_disc_sha1s: []
+  '{brace}.zip':
+    ss_game_id: '1007'
+    rom_sha1: '1234567890123456789012345678901234567890'
+    rom_mtime: 1700000007
+    rom_size: 18446744073709551608
+    medias:
+      manual: null
+      video: da39a3ee5e6b4b0d3255bfef95601890afd80709
+    extra_disc_sha1s: []
+  '[bracket].zip':
+    ss_game_id: null
+    rom_sha1: '0e12345678901234567890123456789012345678'
+    rom_mtime: 1700000006
+    rom_size: 18446744073709551609
+    medias:
+      video: da39a3ee5e6b4b0d3255bfef95601890afd80709
+      manual: null
+    extra_disc_sha1s: []
+  '~':
+    ss_game_id: null
+    rom_sha1: '1234567890123456789012345678901234567890'
+    rom_mtime: 1700000015
+    rom_size: 18446744073709551600
+    medias:
+      manual: null
+      video: da39a3ee5e6b4b0d3255bfef95601890afd80709
+    extra_disc_sha1s: []
+  '- dash.zip':
+    ss_game_id: '1005'
+    rom_sha1: '1234567890123456789012345678901234567890'
+    rom_mtime: 1700000005
+    rom_size: 18446744073709551610
+    medias:
+      video: da39a3ee5e6b4b0d3255bfef95601890afd80709
+      manual: null
+    extra_disc_sha1s: []
+  ' leading space.zip':
+    ss_game_id: '1004'
+    rom_sha1: '0e12345678901234567890123456789012345678'
+    rom_mtime: 1700000004
+    rom_size: 18446744073709551611
+    medias:
+      manual: null
+      video: da39a3ee5e6b4b0d3255bfef95601890afd80709
+    extra_disc_sha1s:
+    - '0000000000000000000000000000000000000000'
+  '':
+    ss_game_id: '1019'
+    rom_sha1: '1234567890123456789012345678901234567890'
+    rom_mtime: 1700000019
+    rom_size: 18446744073709551596
+    medias:
+      manual: null
+      video: da39a3ee5e6b4b0d3255bfef95601890afd80709
+    extra_disc_sha1s: []
