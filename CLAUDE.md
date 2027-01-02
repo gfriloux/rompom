@@ -239,8 +239,6 @@ assets/
       psx-package.jinja       — package() for PSX CHD
       ps2-build.jinja         — build() for PS2 CHD (with .m3u)
       ps2-package.jinja       — package() for PS2 CHD
-    launcher/
-      openbor.jinja           — Shell launcher script for OpenBOR (system id 214)
 ```
 
 ## Pipeline execution
@@ -707,13 +705,15 @@ All multi-disc templates use `*.{{ ext }}` instead of hardcoding `*.chd`.
 - `is_multi_disc()` — `true` when `extra_discs` is non-empty
 
 `apply_game_path(system, game, romname, is_multi_disc)` sets `game.path`:
-- system 214 (OpenBOR): `./{game.name}.sh`
 - system 22/57, or any system when `is_multi_disc`: `./{romname}.m3u`
 - otherwise: no change (default path)
 
-System launchers (shell scripts invoked by the PKGBUILD) are also template-based:
-- **id 214** (OpenBOR): `assets/templates/launcher/openbor.jinja` → generates `launcher`
-  in the ROM's own output directory (never in the current directory — the workers share it)
+OpenBOR (system 214) is deliberately **not** in that list. Batocera lists `.pak` files
+only for it, runs `OpenBOR<build> <pak>` itself, and picks the build from the
+`[… NNNN]` tag in the file name (`_guess_core()` in `batocera_launch`) — so the
+package is the `.pak` under its own name and nothing else, exactly like Batocera's own
+`openbor-*` packages. rompom used to write a launcher script and point `<path>` at a
+`.sh`; EmulationStation dropped that entry and showed the bare `.pak` with no metadata.
 
 Media files land in `{romdir}/` (alongside PKGBUILD) so `makepkg` finds them without re-downloading.
 

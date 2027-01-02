@@ -129,12 +129,10 @@ correction est arrivée avec ses tests : le dépôt est passé de 0 à 34 tests.
   roadmap soit mise à jour.
 - [x] **P1.7 — `./launcher` OpenBOR écrit en CWD** — *fait le 2026-08-10*. Écrit
   maintenant dans le répertoire de la ROM.
-  - **À creuser (bug distinct, non corrigé)** : ce fichier `launcher` n'est référencé
-    **nulle part** — ni dans les `sources` du PKGBUILD, ni dans un `package()`. Et
-    `apply_game_path()` pose `game.path = ./{name}.sh` pour le système 214, donc
-    EmulationStation cherche un `.sh` que rien ne produit. Le packaging OpenBOR est
-    probablement cassé de bout en bout ; à instruire avec un vrai jeu OpenBOR avant de
-    décider quoi corriger. *(moyen)*
+  - **Suite (issue #47, corrigé le 2027-01-02)** : ce `launcher` n'était référencé nulle
+    part, et `<path>` pointait sur un `.sh` que rien ne produisait. Testé sur une VM
+    Batocera 44 : ES ignore l'entrée `.sh` et lance le `.pak` lui-même. Le launcher et le
+    cas 214 d'`apply_game_path()` sont supprimés, OpenBOR est un système par défaut.
 - [x] **P1.8 — Durabilité de l'état** — *fait le 2026-08-10*. Flush toutes les 30 s par
   un thread dédié (sérialisation sous le verrou, écriture hors verrou) ; `run.yml` passe
   par le même `write_with_rotation()` que `state.yml` ; `SystemState::load()` rend un
@@ -397,6 +395,6 @@ correction est arrivée avec ses tests : le dépôt est passé de 0 à 34 tests.
    l'extraction. Découpé plus fin, chaque morceau aurait été soit du code mort — clippy
    `-D warnings` refuse une fonction sans appelant — soit une touche qui ment.
    185 → 192 tests.
-9. **Ensuite** — reste de la dette P3 (packaging OpenBOR, et la migration
+9. **Ensuite** — reste de la dette P3 (la migration
    reqwest 0.12 / rustls qui demande de bouger les trois dépôts ensemble), puis
    contribution SS sur base saine.
