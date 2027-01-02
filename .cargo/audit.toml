@@ -7,14 +7,6 @@
 
 [advisories]
 ignore = [
-  # chrono 0.4.46 — "unmaintained", no patched version (all versions affected). Not a
-  # vulnerability: nothing to exploit, only no upstream left to fix a future one.
-  # Direct dependency (`cargo tree -i chrono`: chrono <- rompom), used in one function,
-  # `release_date` in src/emulationstation.rs, to parse a ScreenScraper date and print it
-  # in the EmulationStation format. Way out: rewrite that function on `jiff` or `time`
-  # (the advisory's alternatives) and drop the crate. Decision recorded in issue #58, way out tracked in #60.
-  "RUSTSEC-2026-0543",
-
   # unsafe-libyaml 0.2.11 — "unmaintained", repository archived, no patched version. Not a
   # vulnerability either, but it is c2rust-translated libyaml, so a parser bug found later
   # will stay. Pulled in by serde_yaml 0.9.34+deprecated, a direct dependency
