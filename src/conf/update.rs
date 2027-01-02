@@ -278,6 +278,8 @@ mod tests {
 
   /// The migration is not the owner of the file. A key it has never heard of stays, the
   /// keys keep their order, and a system with nothing to migrate is not given a `source`.
+  /// In the fixture `ia_items` sits in the middle of its system: taking it out must not
+  /// pull the last key into the gap.
   #[test]
   fn the_rest_of_the_file_is_left_as_it_was() {
     let document = migrated();

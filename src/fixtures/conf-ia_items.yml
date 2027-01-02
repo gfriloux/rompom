@@ -24,15 +24,15 @@ systems:
   -
     name: atomiswave
     id: 53
-    basename: atomiswave-rom-
-    depends: bios-atomiswave
-    dir: atomiswave
-    a_key_rompom_does_not_know: kept
     ia_items:
       - item: atomiswave_complete
         filter: "*.zip"
       - item: atomiswave_extras
         filter: "*.7z"
+    basename: atomiswave-rom-
+    depends: bios-atomiswave
+    dir: atomiswave
+    a_key_rompom_does_not_know: kept
   -
     name: neogeo
     id: 142

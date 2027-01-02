@@ -444,11 +444,16 @@ workers are not held up by the file I/O, and it takes the lock poison-tolerantly
 one whole file or the other, never a truncated YAML — which would load as an empty state
 and cause the very re-download this is meant to avoid.
 
-**Every YAML file goes through `src/yaml.rs`**, which sets two options no call site may
+**Every YAML file goes through `src/yaml.rs`**, which sets the options no call site may
 drop. `null_as_string` keeps a blank key (`login:`) an empty string — without it the
 starter config `--init` writes does not load. `with_snippet: false` stops a parse error
 from quoting the lines around the mistake, which in the configuration are the lines
-holding the ScreenScraper passwords. The files themselves predate this parser:
+holding the ScreenScraper passwords. Two more are there for the state file. The parser
+caps a document at a million events by default, which a `state.yml` reaches around
+30 000 ROMs: past it the state was refused whole and every ROM treated as new, on every
+run — so the size caps are lifted (`no_size_limit()`), the ones on nesting depth and alias
+expansion kept. And a key written twice keeps its last value (`LastWins`) rather than
+sinking the file. The files themselves predate this parser:
 `src/fixtures/*-serde_yaml.yml` were written by serde_yaml 0.9.34 and are read back by
 the tests, so a state file from an older rompom keeps loading. Only the text written
 changed — double quotes where there were single ones, and a failed step in `run.yml` is
