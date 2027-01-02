@@ -327,8 +327,7 @@ correction est arrivée avec ses tests : le dépôt est passé de 0 à 34 tests.
   ne le saura pas. Correctif amont : `.without_url()` sur l'erreur avant de la stocker
   (reqwest l'expose, `src/error.rs:80`). *(petit, dépôt voisin)*
 - [ ] Migration rustls (rompom + screenscraper + internetarchive) → supprime openssl
-  vendored + perl du Nix. Remplacer `serde_yaml` (archivé). `Debug` masqué sur
-  `Auth`/`ScreenScraper`.
+  vendored + perl du Nix. `Debug` masqué sur `Auth`/`ScreenScraper`.
 - [ ] Migration clap ; regrouper les fichiers d'état dans `.rompom/` (avec migration) ;
   checks Nix clippy + cargo test + `--edition 2021` sur le check rustfmt.
 - [ ] **Contribution SS** — soumettre l'association `checksum → game_id` à ScreenScraper

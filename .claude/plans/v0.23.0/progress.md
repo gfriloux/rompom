@@ -17,3 +17,4 @@ Pré-vol : `yaml::from_str` / `yaml::to_string` / `yaml::Error` (étape 2) sont 
 Étape 3 : écart au §4 déclaré : `an_untyped_read_keeps_the_spelling_of_strings` n'a pas été vu rouge dans rompom ; le comportement sans options a été observé dans le banc jetable (`007` → `7.0`).
 Étape 3 : constat hérité, non corrigé : un champ laissé vide (`login:`) ressort `login: null` après la migration, puis se relit comme la chaîne "null". serde_yaml faisait exactement pareil (mesuré). Mineur différé.
 Étape 3 : terminée (`just ci` → 0, 208 tests). `serde_yaml` n'est plus référencé sous `src/` ; cargo le signale inutilisé, retrait à l'étape 4.
+Étape 4 : terminée (`just ci` → 0, 208 tests ; `just audit` → 0 avec `ignore = []` ; `just build-static` → 0 ; `cargo tree -i unsafe-libyaml` et `-i serde_yaml` : aucun paquet). `TODO.md` : la mention « Remplacer serde_yaml » est retirée de la roadmap.
