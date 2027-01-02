@@ -218,10 +218,14 @@ fn generate_description_xml(game: &Game) -> String {
 /// Sets `game.path` to the system-specific value without performing any I/O.
 ///
 /// `is_multi_disc` is true when the ROM is part of a multi-disc group; any
-/// system (except OpenBOR) will then use a `.m3u` playlist as the game path.
+/// system will then use a `.m3u` playlist as the game path.
+///
+/// OpenBOR (214) has no arm of its own. It used to be pointed at `./{name}.sh`, a
+/// launcher that cd'ed into a `.data/` holding an OpenBOR binary. Batocera ships its
+/// own engines, lists `.pak` files only, and picks the build from the `[… NNNN]` tag
+/// in the file name — so the default path, the `.pak` itself, is the one that works.
 fn apply_game_path(system: &System, game: &mut Game, romname: &str, is_multi_disc: bool) {
   match system.id {
-    214 => game.path = format!("./{}.sh", game.name),
     22 | 57 => game.path = format!("./{}.m3u", romname),
     _ if is_multi_disc => game.path = format!("./{}.m3u", romname),
     _ => {}
@@ -440,35 +444,6 @@ impl Package {
     Ok(true)
   }
 
-  /// Writes the system-specific launcher script into the ROM's own directory.
-  ///
-  /// It used to go to `./launcher`, in the process-wide current directory. Every ROM of
-  /// an OpenBOR run therefore wrote to the same path, and the workers run in parallel:
-  /// the file that survived belonged to whichever ROM finished last.
-  fn write_launcher(
-    &self,
-    system: &System,
-    game: &mut Game,
-    romname: &str,
-    directory: &Path,
-  ) -> Result<()> {
-    if system.id == 214 {
-      let ctx = context! {
-        rom => self.rom.replace("'", "'\\''"),
-      };
-      let launcher = render_template(
-        include_str!("../assets/templates/launcher/openbor.jinja"),
-        &ctx,
-      );
-      let path = directory.join("launcher");
-      std::fs::write(&path, launcher).context(WriteResultSnafu {
-        filename: path.display().to_string(),
-      })?;
-    }
-    apply_game_path(system, game, romname, self.is_multi_disc());
-    Ok(())
-  }
-
   pub fn build_pkgbuild(&mut self, system: &System, game: &Game, pkgver: u32) -> Result<()> {
     let romname = self.normalize_name();
     let directory = Path::new(&self.rom).with_extension("");
@@ -629,13 +604,10 @@ impl Package {
   /// Builds PKGBUILD + description.xml. Returns `true` if description.xml was
   /// written (new or updated content), `false` if it was already up-to-date.
   pub fn build(&mut self, system: &System, lang: &[&str], pkgver: u32) -> Result<bool> {
-    let (mut game, romname) = self.make_game(system, lang);
+    let (game, _) = self.make_game(system, lang);
 
-    // The directory has to exist before the launcher is written into it.
     let directory = Path::new(&self.rom).with_extension("");
     create_dir_all(&directory).ok();
-
-    self.write_launcher(system, &mut game, &romname, &directory)?;
 
     let description_changed = self.write_description_xml(&game, &directory)?;
     self.build_pkgbuild(system, &game, pkgver)?;
@@ -1364,16 +1336,18 @@ mod tests {
     assert_eq!(game.path, before);
   }
 
-  /// OpenBOR games are launched through a generated shell script, named after the game
-  /// rather than after the normalised romname.
+  /// OpenBOR (214) is an ordinary system: Batocera lists `.pak` files only and runs
+  /// `OpenBOR<build> <pak>` on the one `<path>` names. It used to be rewritten to
+  /// `./{name}.sh`, a launcher nothing installed — and EmulationStation dropped the
+  /// entry, showing the bare `.pak` with no name and no artwork.
   #[test]
-  fn openbor_points_at_a_shell_script_named_after_the_game() {
+  fn openbor_keeps_the_pak_as_its_path() {
     let mut game = sample_game();
-    let expected = format!("./{}.sh", game.name);
+    game.path = "./Streets_of_Rage_Z_3_[v.3.0_Build_3780].pak".to_string();
 
-    apply_game_path(&system(214), &mut game, "sonic", false);
+    apply_game_path(&system(214), &mut game, "streets_of_rage_z_3", false);
 
-    assert_eq!(game.path, expected);
+    assert_eq!(game.path, "./Streets_of_Rage_Z_3_[v.3.0_Build_3780].pak");
   }
 
   /// Saturn/PSX (22) and PS2 (57) always install their discs beside an .m3u playlist,
@@ -1397,16 +1371,38 @@ mod tests {
     assert_eq!(game.path, "./lunar.m3u");
   }
 
-  /// OpenBOR wins over the multi-disc rule: the script is what launches the game, and
-  /// a .m3u would point EmulationStation at a playlist nothing produces.
+  /// An OpenBOR package is the `.pak` and nothing else: no launcher script beside it,
+  /// and the file keeps its own name in the `sources` entry. The `[… NNNN]` tag is
+  /// what Batocera reads to pick the engine build, so a renamed `.pak` starts on the
+  /// wrong one.
   #[test]
-  fn openbor_wins_over_the_multi_disc_rule() {
-    let mut game = sample_game();
-    let expected = format!("./{}.sh", game.name);
+  fn an_openbor_package_ships_the_pak_under_its_own_name_and_no_launcher() {
+    let scratch = scratch_dir("openbor-native");
+    let pak = "Streets_of_Rage_Z_3_[v.3.0_Build_3780].pak";
+    let mut package = Package {
+      rom: scratch.path().join(pak).display().to_string(),
+      ..pkg(pak, SHA)
+    };
 
-    apply_game_path(&system(214), &mut game, "beats-of-rage", true);
+    package.build(&system(214), &["en"], 1).unwrap();
 
-    assert_eq!(game.path, expected);
+    let directory = scratch
+      .path()
+      .join("Streets_of_Rage_Z_3_[v.3.0_Build_3780]");
+    let mut written: Vec<_> = std::fs::read_dir(&directory)
+      .unwrap()
+      .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+      .collect();
+    written.sort();
+    assert_eq!(written, ["PKGBUILD", "description.xml"]);
+
+    let xml = std::fs::read_to_string(directory.join("description.xml")).unwrap();
+    // `self.rom` is absolute here to keep the test out of the current directory, so
+    // only the end of `<path>` is the file name a real run would write.
+    assert!(xml.contains(&format!("/{}</path>", pak)), "{}", xml);
+
+    let pkgbuild = std::fs::read_to_string(directory.join("PKGBUILD")).unwrap();
+    assert!(pkgbuild.contains(&format!("  '{}::", pak)), "{}", pkgbuild);
   }
 
   // ── read_pkgver ──────────────────────────────────────────────────────────
