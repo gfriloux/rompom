@@ -1,0 +1,15 @@
+roms:
+- filename: Sonic The Hedgehog (World).zip
+  step_statuses:
+  - Done
+  - Done
+  - Skipped
+  - InProgress
+  - Pending
+- filename: 'Zelda: A Link to the Past.zip'
+  step_statuses:
+  - !Failed 'media video: HTTP 404: not found'
+  - !Failed ''
+  - !Failed |-
+    it's "quoted"
+    on two lines

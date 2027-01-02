@@ -1,0 +1,32 @@
+screenscraper:
+  dev:
+    login: devlogin
+    password: devpassword
+  user:
+    login: userlogin
+    password: userpassword
+
+lang: [fr, en]
+
+systems:
+  - name: local
+    id: 1
+    basename: local-rom-
+    dir: local
+    source:
+      folder:
+        path: /path/to/roms
+        filter:
+          - "*.zip"
+          - "*.7z"
+  - name: remote
+    id: 2
+    basename: remote-rom-
+    dir: remote
+    source:
+      internet_archive:
+        - item: first_item
+          filter:
+            - "*.zip"
+        - item: second_item
+          filter: ["*.chd", "*.cue"]

@@ -209,6 +209,60 @@ impl Conf {
 mod tests {
   use super::*;
 
+  fn repo_file(relative: &str) -> String {
+    format!("{}/{}", env!("CARGO_MANIFEST_DIR"), relative)
+  }
+
+  /// `rompom.yml` at the repo root is what `--init` writes, credentials left blank. It
+  /// has to load as it stands: blank is an empty string here, not a missing field, and
+  /// the `source` block is a map with one key naming the kind.
+  #[test]
+  fn the_sample_config_loads() {
+    let conf = Conf::load(&repo_file("rompom.yml")).unwrap();
+
+    assert_eq!(conf.screenscraper.dev.login, "");
+    assert_eq!(conf.screenscraper.user.password, "");
+    assert_eq!(conf.lang, vec!["en".to_string()]);
+
+    let snes = conf.find_system("snes").unwrap();
+    match snes.source {
+      Some(Source::InternetArchive(items)) => {
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0].item, "No-Intro_Nintendo-Super-NES");
+        assert_eq!(items[0].filter, vec!["*.zip".to_string()]);
+      }
+      other => panic!("snes should come from Internet Archive, got: {:?}", other),
+    }
+    assert!(conf.find_system("neogeo").unwrap().source.is_none());
+  }
+
+  /// Both kinds of `source`, in the map form the documentation gives.
+  #[test]
+  fn a_folder_source_loads() {
+    let conf = Conf::load(&repo_file("src/fixtures/conf-sources.yml")).unwrap();
+
+    match conf.find_system("local").unwrap().source {
+      Some(Source::Folder(folder)) => {
+        assert_eq!(folder.path, "/path/to/roms");
+        assert_eq!(folder.filter, vec!["*.zip".to_string(), "*.7z".to_string()]);
+      }
+      other => panic!("expected a folder source, got: {:?}", other),
+    }
+    match conf.find_system("remote").unwrap().source {
+      Some(Source::InternetArchive(items)) => assert_eq!(items.len(), 2),
+      other => panic!("expected an Internet Archive source, got: {:?}", other),
+    }
+  }
+
+  /// A config from before `source` existed is not an error to report, it is a file to
+  /// migrate — and the user is told which command does it.
+  #[test]
+  fn an_ia_items_config_asks_for_the_update() {
+    let error = Conf::load(&repo_file("src/fixtures/conf-ia_items.yml")).unwrap_err();
+
+    assert!(matches!(error, Error::ConfigNeedsUpdate), "got: {}", error);
+  }
+
   /// Without a `display` attribute snafu prints the variant name, so a missing config
   /// file reported "ReadConfiguration" and left the user to guess which path rompom had
   /// tried — `$XDG_CONFIG_HOME` makes that a real question.
