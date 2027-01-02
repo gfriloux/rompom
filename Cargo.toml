@@ -16,7 +16,6 @@ internet_archive = { git = "https://github.com/gfriloux/internetarchive", tag = 
 sha1 = "0.11.0"
 md-5 = "0.11.0"
 crc32fast = "1.5.0"
-chrono = "0.4.45"
 dirs = "7.0.0"
 getopts = "0.2.24"
 ratatui = "0.30"
